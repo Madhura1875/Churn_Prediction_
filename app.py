@@ -58,6 +58,7 @@ RISK_COLORS = {"HIGH": RED, "MEDIUM": AMBER, "LOW": GREEN}
 CHURN_COLORS = {"Yes": RED, "No": GREEN}
 HIGH_T, MED_T = 0.60, 0.35  # overwritten by the sidebar sliders
 
+# Dictionary containing descriptions of all dataset features used in churn prediction
 DATA_DICTIONARY = {
     "customerID": "Unique customer identifier",
     "gender": "Customer gender",
@@ -81,7 +82,7 @@ DATA_DICTIONARY = {
     "TotalCharges": "Total amount charged so far (USD)",
     "Churn": "TARGET - whether the customer left the company",
 }
-
+# Default customer profile used when generating a sample churn prediction
 DEFAULT_BASE = {"gender": "Male", "SeniorCitizen": "0", "Partner": "No", "Dependents": "No", "tenure": 29,
                 "PhoneService": "Yes", "MultipleLines": "No", "InternetService": "Fiber optic",
                 "OnlineSecurity": "No", "OnlineBackup": "No", "DeviceProtection": "No", "TechSupport": "No",
@@ -91,6 +92,8 @@ DEFAULT_BASE = {"gender": "Male", "SeniorCitizen": "0", "Partner": "No", "Depend
 
 
 # ------------------------------------------------------------------ helpers
+
+# Searches for a required file in predefined project directories
 def find_file(name):
     for folder in [ROOT, ROOT / "data", ROOT / "models", ROOT.parent, Path.cwd()]:
         p = folder / name
