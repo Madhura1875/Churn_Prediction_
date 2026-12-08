@@ -1,21 +1,11 @@
 """
-app.py - Customer Churn Prediction & Attrition Analysis  (professional multi-tab dashboard)
+app.py - Customer Churn Prediction & Attrition Analysis (professional multi-tab dashboard)
 
-Run from the folder that contains this file, churn_model.joblib and the Telco CSV:
-    python -m streamlit run app.py
+Folder must contain: app.py, theme.py, churn_model.joblib and the Telco CSV.
+Run:  python -m streamlit run app.py
 
-Tabs
- 1. Overview            - executive KPIs, auto-generated findings, revenue impact
- 2. Dataset Explorer    - data dictionary, filters, search, statistics, correlations, download
- 3. Attrition Analysis  - churn drivers by category, tenure, charges, add-on services
- 4. Segments & Survival - K-Means segments and Kaplan-Meier survival curves
- 5. Predict & Explain   - single customer prediction + "why this score" explanation + customer lookup
- 6. Batch Prediction    - score a CSV of customers
- 7. What-if Simulator   - test retention actions on a customer
- 8. Retention Planner   - budget / ROI optimiser for retention campaigns
- 9. Model Performance   - metrics, ROC, PR, threshold sweep, gain chart, model comparison
-10. About Project       - problem, methodology, tech stack, limitations, future work
-
+Tabs: Overview, Dataset Explorer, Attrition Analysis, Segments & Survival, Predict & Explain,
+Batch Prediction, What-if Simulator, Retention Planner, Model Performance, About.
 Any error is shown ON THE PAGE (red box) instead of a blank screen.
 """
 import traceback
@@ -26,72 +16,21 @@ import streamlit as st
 ROOT = Path(__file__).resolve().parent
 CSV_NAME = "WA_Fn-UseC_-Telco-Customer-Churn.csv"
 
-# ------------------------------------------------------------------ theme file
-THEME_TOML = """[theme]
-base = "light"
-primaryColor = "#0f766e"
-backgroundColor = "#f0f7f6"
-secondaryBackgroundColor = "#d9efec"
-textColor = "#1f2937"
-font = "sans serif"
-
-[browser]
-gatherUsageStats = false
-"""
-THEME_JUST_CREATED = False
-try:
-    _cfg = Path.cwd() / ".streamlit" / "config.toml"
-    if (not _cfg.exists()) or ("#0f766e" not in _cfg.read_text()):
-        _cfg.parent.mkdir(exist_ok=True)
-        _cfg.write_text(THEME_TOML)
-        THEME_JUST_CREATED = True
-except Exception:
-    pass
-
 st.set_page_config(page_title="Customer Churn Prediction and Attrition Analysis", page_icon="📉", layout="wide")
 
-st.markdown(
-    """
-<style>
-.block-container {padding-top: 4.2rem !important; padding-bottom: 2rem; max-width: 1320px;}
-header[data-testid="stHeader"] {background: transparent;}
-.hero {background: linear-gradient(120deg, #042f2e 0%, #0f4c4a 55%, #0f766e 100%);
-       padding: 28px 34px 24px 34px; border-radius: 16px; margin-bottom: 22px;
-       box-shadow: 0 6px 18px rgba(11,37,69,.25);}
-.hero h1 {color: #ffffff !important; font-size: 1.85rem; margin: 0 0 6px 0; padding: 0; font-weight: 700;}
-.hero p {color: #ccfbf1 !important; margin: 0; font-size: 0.98rem;}
-.badge {display:inline-block; background: rgba(255,255,255,.14); color:#fff; border:1px solid rgba(255,255,255,.3);
-        border-radius: 999px; padding: 3px 12px; font-size: .75rem; margin: 10px 6px 0 0;}
-.card {background: #ffffff; border: 1px solid #d5e5e3; border-radius: 12px; padding: 14px 18px;
-       box-shadow: 0 1px 3px rgba(16,24,40,.07); height: 100%; transition: all .18s ease;}
-.card:hover {transform: translateY(-3px); box-shadow: 0 8px 18px rgba(16,24,40,.12);}
-.card .k {font-size: .74rem; color: #667085; text-transform: uppercase; letter-spacing: .05em; font-weight: 600;}
-.card .v {font-size: 1.65rem; font-weight: 700; color: #042f2e; line-height: 1.25;}
-.card .s {font-size: .8rem; color: #667085;}
-.panel {background: #ffffff; border: 1px solid #d5e5e3; border-radius: 12px; padding: 16px 20px; color: #1f2937;}
-.panel li {margin-bottom: 4px;}
-.finding {background:#ffffff; border-left: 5px solid #0f766e; border-radius: 8px; padding: 10px 16px;
-          margin-bottom: 8px; box-shadow: 0 1px 3px rgba(16,24,40,.06); color:#1f2937; font-size:.95rem;}
-.pill {display: inline-block; color: #fff; padding: 5px 16px; border-radius: 999px; font-weight: 700; letter-spacing: .04em;}
-.stTabs [data-baseweb="tab-list"] {gap: 4px; flex-wrap: wrap;}
-.stTabs [data-baseweb="tab"] {font-weight: 600; padding-left: 14px; padding-right: 14px;
-        background:#d9efec; border-radius: 8px 8px 0 0;}
-.stTabs [aria-selected="true"] {background:#ffffff;}
-.footer {text-align: center; color: #98a2b3; font-size: .8rem; margin-top: 30px;}
-</style>
-<div class="hero">
-  <h1>📉 Customer Churn Prediction and Attrition Analysis using ML</h1>
-  <p>Predict which customers are likely to leave, analyse why they leave, and plan data-driven retention actions.</p>
-  <span class="badge">Telco Customer Churn dataset</span><span class="badge">scikit-learn · XGBoost</span>
-  <span class="badge">SMOTE for class imbalance</span><span class="badge">K-Means · Survival analysis</span>
-</div>
-""",
-    unsafe_allow_html=True,
-)
+try:
+    from theme import (apply_theme, callout, kpi_row, section, show_chart,
+                       INK, MUTED, TEAL, AMBER, RED, GREEN)
+except Exception:
+    st.error("theme.py was not found or has an error. Put theme.py in the same folder as app.py.")
+    st.code(traceback.format_exc())
+    st.stop()
 
-if THEME_JUST_CREATED:
-    st.info("Professional theme installed. Stop the app (Ctrl + C in the terminal) and start it again "
-            "once to apply the new colours.")
+apply_theme(
+    "Customer Churn Prediction & Attrition Analysis",
+    "Predict who is likely to leave, understand why, and plan data-driven retention actions.",
+    chips=["Telco dataset", "scikit-learn · XGBoost", "SMOTE", "K-Means · Survival"],
+)
 
 try:
     import joblib
@@ -110,15 +49,13 @@ except Exception:
     st.code(traceback.format_exc())
     st.stop()
 
-px.defaults.template = "plotly_white"
-px.defaults.color_discrete_sequence = ["#0f766e", "#f59e0b", "#7c3aed", "#e11d48", "#0ea5e9", "#84cc16"]
-
 FEATURES = ["gender", "SeniorCitizen", "Partner", "Dependents", "tenure", "PhoneService", "MultipleLines",
             "InternetService", "OnlineSecurity", "OnlineBackup", "DeviceProtection", "TechSupport",
             "StreamingTV", "StreamingMovies", "Contract", "PaperlessBilling", "PaymentMethod",
             "MonthlyCharges", "TotalCharges"]
 NUM_COLS = ["tenure", "MonthlyCharges", "TotalCharges"]
-RISK_COLORS = {"HIGH": "#d62728", "MEDIUM": "#f08c00", "LOW": "#2b9348"}
+RISK_COLORS = {"HIGH": RED, "MEDIUM": AMBER, "LOW": GREEN}
+CHURN_COLORS = {"Yes": RED, "No": GREEN}
 HIGH_T, MED_T = 0.60, 0.35  # overwritten by the sidebar sliders
 
 DATA_DICTIONARY = {
@@ -162,22 +99,6 @@ def find_file(name):
     return None
 
 
-def show_chart(fig, height=None):
-    """Works on both old and new Streamlit versions."""
-    fig.update_layout(margin=dict(t=50, b=20, l=10, r=10), **({"height": height} if height else {}))
-    try:
-        st.plotly_chart(fig, width="stretch")
-    except TypeError:
-        st.plotly_chart(fig, use_container_width=True)
-
-
-def kpi_row(items):
-    cols = st.columns(len(items))
-    for c, (label, value, sub) in zip(cols, items):
-        c.markdown(f'<div class="card"><div class="k">{label}</div><div class="v">{value}</div>'
-                   f'<div class="s">{sub}</div></div>', unsafe_allow_html=True)
-
-
 def risk_level(p):
     return "HIGH" if p >= HIGH_T else "MEDIUM" if p >= MED_T else "LOW"
 
@@ -188,9 +109,9 @@ def make_gauge(prob):
         mode="gauge+number", value=prob * 100, number={"suffix": "%"},
         title={"text": "Churn probability"},
         gauge={"axis": {"range": [0, 100]}, "bar": {"color": color},
-               "steps": [{"range": [0, MED_T * 100], "color": "#e8f5e9"},
-                         {"range": [MED_T * 100, HIGH_T * 100], "color": "#fff3e0"},
-                         {"range": [HIGH_T * 100, 100], "color": "#ffebee"}]}))
+               "steps": [{"range": [0, MED_T * 100], "color": "#e6f4ec"},
+                         {"range": [MED_T * 100, HIGH_T * 100], "color": "#fdf1de"},
+                         {"range": [HIGH_T * 100, 100], "color": "#fbe7e5"}]}))
     return fig
 
 
@@ -395,21 +316,19 @@ with tab_over:
             df = load_data(DP)
             lost_m = df.loc[df["ChurnFlag"] == 1, "MonthlyCharges"].sum()
             kpi_row([("Customers", f"{len(df):,}", "records analysed"),
-                     ("Churn rate", f"{df['ChurnFlag'].mean():.1%}", f"{int(df['ChurnFlag'].sum()):,} customers left"),
-                     ("Monthly revenue lost", f"${lost_m:,.0f}", f"≈ ${lost_m * 12:,.0f} per year"),
+                     ("Churn rate", f"{df['ChurnFlag'].mean():.1%}", f"{int(df['ChurnFlag'].sum()):,} customers left", "bad"),
+                     ("Monthly revenue lost", f"${lost_m:,.0f}", f"about ${lost_m * 12:,.0f} per year", "bad"),
                      ("Avg tenure (churned)", f"{df.loc[df.ChurnFlag == 1, 'tenure'].mean():.1f} mo",
-                      f"vs {df.loc[df.ChurnFlag == 0, 'tenure'].mean():.1f} mo for loyal customers"),
-                     ("Avg monthly charge", f"${df['MonthlyCharges'].mean():.2f}", "")])
-            st.write("")
+                      f"vs {df.loc[df.ChurnFlag == 0, 'tenure'].mean():.1f} mo for loyal customers", "warn"),
+                     ("Avg monthly charge", f"${df['MonthlyCharges'].mean():.2f}", "per customer")])
+            section("Where churn comes from", "Key patterns found automatically in the data")
             o1, o2 = st.columns([1, 2])
             with o1:
                 pie = df["Churn"].value_counts().reset_index()
                 pie.columns = ["Churn", "Customers"]
-                show_chart(px.pie(pie, names="Churn", values="Customers", hole=0.55, color="Churn",
-                                  color_discrete_map={"Yes": "#d62728", "No": "#2b9348"},
-                                  title="Churn split"), height=330)
+                show_chart(px.pie(pie, names="Churn", values="Customers", hole=0.58, color="Churn",
+                                  color_discrete_map=CHURN_COLORS, title="Churn split"), height=330)
             with o2:
-                st.markdown("#### 🔎 Key findings (auto-generated from the data)")
                 for f in auto_findings(df):
                     st.markdown(f'<div class="finding">{f}</div>', unsafe_allow_html=True)
             o3, o4 = st.columns(2)
@@ -425,8 +344,8 @@ with tab_over:
                 show_chart(px.bar(tb, x="Tenure (months)", y="Churn rate (%)", text="Churn rate (%)",
                                   color="Churn rate (%)", color_continuous_scale="Reds",
                                   title="Churn rate by tenure band"), height=340)
-            st.caption("Takeaway: churn is concentrated among new, month-to-month customers, so retention effort "
-                       "should start early in the customer lifecycle.")
+            callout("<b>Takeaway:</b> churn is concentrated among new, month-to-month customers, so retention "
+                    "effort should start early in the customer lifecycle.")
         except Exception:
             st.error("Could not build the overview:")
             st.code(traceback.format_exc())
@@ -438,12 +357,12 @@ with tab_data:
     else:
         try:
             df = load_data(DP)
-            st.subheader("Dataset explorer")
+            section("Dataset explorer", "Browse, filter and summarise the customer records")
             kpi_row([("Rows", f"{len(df):,}", "customers"),
-                     ("Columns", f"{df.shape[1] - 1}", "incl. target 'Churn'"),
-                     ("Duplicate IDs", f"{int(df['customerID'].duplicated().sum())}", ""),
+                     ("Columns", f"{df.shape[1] - 1}", "including target 'Churn'"),
+                     ("Duplicate IDs", f"{int(df['customerID'].duplicated().sum())}", "should be 0"),
                      ("Blank TotalCharges", f"{raw_missing_totalcharges(DP)}", "new customers, filled with 0"),
-                     ("Churn imbalance", f"{df['ChurnFlag'].mean():.1%}", "minority class → SMOTE")])
+                     ("Churn imbalance", f"{df['ChurnFlag'].mean():.1%}", "minority class, handled with SMOTE")])
             st.write("")
             d1, d2 = st.tabs(["Browse & filter", "Statistics & correlation"])
             with d1:
@@ -459,12 +378,12 @@ with tab_data:
                           & df["InternetService"].isin(net_f) & df["tenure"].between(*ten_f)]
                 if q:
                     view = view[view["customerID"].str.contains(q, case=False, na=False)]
-                st.caption(f"Showing {len(view):,} of {len(df):,} customers · churn rate in this view: "
+                st.caption(f"Showing {len(view):,} of {len(df):,} customers. Churn rate in this view: "
                            f"{(view['ChurnFlag'].mean() if len(view) else 0):.1%}")
                 st.dataframe(view.drop(columns="ChurnFlag"), hide_index=True, height=380)
                 st.download_button("⬇ Download filtered data (CSV)", view.drop(columns="ChurnFlag").to_csv(index=False),
                                    "filtered_customers.csv", "text/csv")
-                st.markdown("**Data dictionary**")
+                section("Data dictionary")
                 dd = pd.DataFrame({
                     "Column": list(DATA_DICTIONARY),
                     "Type": [str(df[c].dtype) if c in df.columns else "" for c in DATA_DICTIONARY],
@@ -472,7 +391,7 @@ with tab_data:
                     "Description": list(DATA_DICTIONARY.values())})
                 st.dataframe(dd, hide_index=True)
             with d2:
-                st.markdown("**Numeric summary**")
+                section("Numeric summary")
                 st.dataframe(df[NUM_COLS].describe().round(2).T)
                 num = df[NUM_COLS + ["ChurnFlag"]].rename(columns={"ChurnFlag": "Churn (1=yes)"})
                 show_chart(px.imshow(num.corr().round(2), text_auto=True, color_continuous_scale="RdBu_r",
@@ -480,12 +399,12 @@ with tab_data:
                 col = st.selectbox("Explore a column", [c for c in df.columns if c not in ("customerID", "ChurnFlag")])
                 if col in NUM_COLS:
                     show_chart(px.histogram(df, x=col, color="Churn", marginal="box", barmode="overlay",
-                                            opacity=0.65, title=f"{col} by churn"), height=380)
+                                            opacity=0.65, color_discrete_map=CHURN_COLORS,
+                                            title=f"{col} by churn"), height=380)
                 else:
                     cnt = df.groupby([col, "Churn"]).size().reset_index(name="Customers")
                     show_chart(px.bar(cnt, x=col, y="Customers", color="Churn", barmode="group",
-                                      color_discrete_map={"Yes": "#d62728", "No": "#2b9348"},
-                                      title=f"{col} by churn"), height=380)
+                                      color_discrete_map=CHURN_COLORS, title=f"{col} by churn"), height=380)
         except Exception:
             st.error("Could not build the dataset explorer:")
             st.code(traceback.format_exc())
@@ -497,11 +416,11 @@ with tab_insights:
     else:
         try:
             df = load_data(DP)
-            st.subheader("Why do customers leave?")
-            col = st.selectbox("Churn rate by …", ["Contract", "InternetService", "PaymentMethod", "TechSupport",
-                                                   "OnlineSecurity", "OnlineBackup", "DeviceProtection",
-                                                   "StreamingTV", "PaperlessBilling", "SeniorCitizen",
-                                                   "Partner", "Dependents", "gender"])
+            section("Why do customers leave?", "Churn rate across customer groups, tenure, price and add-ons")
+            col = st.selectbox("Churn rate by", ["Contract", "InternetService", "PaymentMethod", "TechSupport",
+                                                 "OnlineSecurity", "OnlineBackup", "DeviceProtection",
+                                                 "StreamingTV", "PaperlessBilling", "SeniorCitizen",
+                                                 "Partner", "Dependents", "gender"])
             rate = df.groupby(col)["ChurnFlag"].agg(["mean", "size"]).reset_index()
             rate["Churn rate (%)"] = (rate["mean"] * 100).round(1)
             show_chart(px.bar(rate, x=col, y="Churn rate (%)", text="Churn rate (%)", hover_data=["size"],
@@ -510,12 +429,10 @@ with tab_insights:
             a, b = st.columns(2)
             with a:
                 show_chart(px.histogram(df, x="tenure", color="Churn", barmode="overlay", opacity=0.65,
-                                        color_discrete_map={"Yes": "#d62728", "No": "#2b9348"},
-                                        title="Tenure distribution"), height=340)
+                                        color_discrete_map=CHURN_COLORS, title="Tenure distribution"), height=340)
             with b:
                 show_chart(px.box(df, x="Churn", y="MonthlyCharges", color="Churn",
-                                  color_discrete_map={"Yes": "#d62728", "No": "#2b9348"},
-                                  title="Monthly charges vs churn"), height=340)
+                                  color_discrete_map=CHURN_COLORS, title="Monthly charges vs churn"), height=340)
             c1, c2 = st.columns(2)
             with c1:
                 addons = ["OnlineSecurity", "OnlineBackup", "DeviceProtection", "TechSupport",
@@ -528,15 +445,15 @@ with tab_insights:
                                  "Does not (%)": round(r.get("No", 0) * 100, 1)})
                 ad = pd.DataFrame(rows).melt("Service", var_name="Customer", value_name="Churn rate (%)")
                 show_chart(px.bar(ad, x="Service", y="Churn rate (%)", color="Customer", barmode="group",
-                                  title="Add-on services protect against churn (internet customers)"), height=380)
+                                  title="Add-on services and churn (internet customers)"), height=380)
             with c2:
                 mb = pd.cut(df["MonthlyCharges"], [0, 35, 55, 75, 95, 130],
                             labels=["≤35", "35-55", "55-75", "75-95", "95+"])
                 mr = df.groupby(mb, observed=True)["ChurnFlag"].mean().mul(100).round(1).reset_index()
                 mr.columns = ["Monthly charge ($)", "Churn rate (%)"]
                 show_chart(px.line(mr, x="Monthly charge ($)", y="Churn rate (%)", markers=True,
-                                   title="Churn rate rises with monthly charge"), height=380)
-            st.markdown("**Compare two factors**")
+                                   title="Churn rate by monthly charge"), height=380)
+            section("Compare two factors")
             x1, x2 = st.columns(2)
             ra = x1.selectbox("Rows", ["Contract", "InternetService", "PaymentMethod", "TechSupport"], index=0)
             ca = x2.selectbox("Columns", ["InternetService", "PaymentMethod", "TechSupport", "Contract"], index=1)
@@ -557,9 +474,9 @@ with tab_seg:
     else:
         try:
             df = load_data(DP)
-            st.subheader("Customer segmentation (K-Means)")
-            st.caption("Groups customers by tenure, monthly charges and total charges. "
-                       "The segment with the highest churn rate is your high-risk group.")
+            section("Customer segmentation (K-Means)",
+                    "Groups customers by tenure, monthly charges and total charges. "
+                    "The segment with the highest churn rate is your high-risk group.")
             k = st.slider("Number of segments", 2, 6, 4)
             seg = pd.Series(run_kmeans(DP, k), index=df.index).map(lambda i: f"Segment {i + 1}")
             d2 = df.assign(Segment=seg)
@@ -570,11 +487,9 @@ with tab_seg:
             summ["Churn_rate"] = (summ["Churn_rate"] * 100).round(1)
             summ = summ.round(1).sort_values("Churn_rate", ascending=False).reset_index(drop=True)
             worst = summ.iloc[0]
-            st.markdown(f'<div class="panel"><b>Highest-risk group: {worst["Segment"]}</b> · '
-                        f'{worst["Churn_rate"]}% churn · {int(worst["Customers"]):,} customers · '
-                        f'average tenure {worst["Avg_tenure"]} months, ${worst["Avg_monthly"]} per month.</div>',
-                        unsafe_allow_html=True)
-            st.write("")
+            callout(f'<b>Highest-risk group: {worst["Segment"]}</b>. {worst["Churn_rate"]}% churn, '
+                    f'{int(worst["Customers"]):,} customers, average tenure {worst["Avg_tenure"]} months, '
+                    f'${worst["Avg_monthly"]} per month.')
             s1, s2 = st.columns([1, 1])
             with s1:
                 st.dataframe(summ, hide_index=True)
@@ -584,16 +499,14 @@ with tab_seg:
             show_chart(px.scatter(d2, x="tenure", y="MonthlyCharges", color="Segment", opacity=0.6,
                                   title="Segments: tenure vs monthly charges"), height=420)
 
-            st.divider()
-            st.subheader("Survival analysis (when do customers churn?)")
-            st.caption("Kaplan-Meier curves: the share of customers still active after each month of tenure.")
+            section("Survival analysis", "Kaplan-Meier curves: the share of customers still active after each month")
             grp = st.selectbox("Compare by", ["Contract", "InternetService", "PaymentMethod", "TechSupport"])
             fig = go.Figure()
             rows_s = []
-            for g, sub in df.groupby(grp):
+            for g_, sub in df.groupby(grp):
                 t, S = km_curve(sub["tenure"], sub["ChurnFlag"])
-                fig.add_trace(go.Scatter(x=t, y=S * 100, mode="lines", name=str(g), line_shape="hv"))
-                rows_s.append({grp: g, "Still active after 12 months (%)": round(S[12] * 100, 1),
+                fig.add_trace(go.Scatter(x=t, y=S * 100, mode="lines", name=str(g_), line_shape="hv"))
+                rows_s.append({grp: g_, "Still active after 12 months (%)": round(S[12] * 100, 1),
                                "after 24 months (%)": round(S[24] * 100, 1),
                                "after 48 months (%)": round(S[48] * 100, 1)})
             fig.update_layout(title=f"Customer survival by {grp}", xaxis_title="Tenure (months)",
@@ -606,12 +519,10 @@ with tab_seg:
 
 # =============================================================== 5. PREDICT
 with tab_predict:
-    st.subheader("Single customer prediction")
+    section("Single customer prediction", "Enter a customer profile, or load one from the sidebar")
     if L:
-        st.markdown(f'<div class="panel">Loaded customer <b>{L.get("customerID")}</b> from the dataset. '
-                    f'Actual outcome in the data: <b>{L.get("Churn")}</b>. You can still edit any field below.</div>',
-                    unsafe_allow_html=True)
-        st.write("")
+        callout(f'Loaded customer <b>{L.get("customerID")}</b> from the dataset. '
+                f'Actual outcome in the data: <b>{L.get("Churn")}</b>. You can still edit any field below.')
 
     def g(key, default):
         return L.get(key, default)
@@ -692,17 +603,17 @@ with tab_predict:
                 f'<div class="panel"><span class="pill" style="background:{RISK_COLORS[level]}">'
                 f'{level} RISK</span><p style="margin:12px 0 6px 0"><b>Recommended actions</b></p>'
                 f"<ul>{items}</ul>"
-                f'<p style="color:#667085;font-size:.85rem;margin:6px 0 0 0">Estimated annual revenue at risk: '
+                f'<p style="color:{MUTED};font-size:.85rem;margin:6px 0 0 0">Estimated annual revenue at risk: '
                 f"<b>${prob * monthly * 12:,.0f}</b></p></div>", unsafe_allow_html=True)
 
-        st.markdown("#### 🧠 Why this score? (explainability)")
-        st.caption("Each bar shows how much this customer's value for a feature moves the churn probability "
-                   "compared with a typical customer. Red pushes risk up, green pulls it down.")
-        bar_colors = ["#d62728" if v > 0 else "#2b9348" for v in contrib["Impact"]]
+        section("Why this score?", "Each bar shows how much this customer's value moves the churn probability "
+                                   "compared with a typical customer. Red pushes risk up, green pulls it down.")
+        bar_colors = [RED if v > 0 else GREEN for v in contrib["Impact"]]
         fig = go.Figure(go.Bar(x=contrib["Impact"], y=contrib["Feature"], orientation="h",
                                marker_color=bar_colors,
                                text=[f"{v:+.1f} pp" for v in contrib["Impact"]], textposition="outside"))
-        fig.update_layout(title="Top factors behind this prediction", xaxis_title="Change in churn probability (percentage points)")
+        fig.update_layout(title="Top factors behind this prediction",
+                          xaxis_title="Change in churn probability (percentage points)")
         show_chart(fig, height=430)
 
         report = pd.DataFrame([{**row, "Churn_Probability_%": round(prob * 100, 1), "Risk_Level": level}])
@@ -711,9 +622,8 @@ with tab_predict:
 
 # ======================================================== 6. BATCH PREDICTION
 with tab_batch:
-    st.subheader("Batch prediction")
-    st.write("Score many customers at once. Upload a CSV with the same columns as the Telco dataset "
-             "(`customerID` and `Churn` columns are optional and ignored for scoring).")
+    section("Batch prediction", "Score many customers at once. Upload a CSV with the same columns as the Telco "
+                                "dataset (customerID and Churn are optional and ignored for scoring).")
     b1, b2 = st.columns([2, 1])
     upload = b1.file_uploader("Upload customer CSV", type=["csv"])
     template = pd.DataFrame([
@@ -766,10 +676,10 @@ with tab_batch:
             out = out.sort_values("Churn_Probability_%", ascending=False).reset_index(drop=True)
             at_risk = float((probs * X["MonthlyCharges"].to_numpy() * 12).sum())
 
-            kpi_row([("Customers scored", f"{len(out):,}", ""),
-                     ("High risk", f"{(out['Risk_Level'] == 'HIGH').sum():,}", f"probability ≥ {HIGH_T:.0%}"),
-                     ("Average churn probability", f"{probs.mean():.1%}", ""),
-                     ("Annual revenue at risk", f"${at_risk:,.0f}", "monthly charge × 12 × probability")])
+            kpi_row([("Customers scored", f"{len(out):,}", "rows in the file"),
+                     ("High risk", f"{(out['Risk_Level'] == 'HIGH').sum():,}", f"probability ≥ {HIGH_T:.0%}", "bad"),
+                     ("Average churn probability", f"{probs.mean():.1%}", "across all customers", "warn"),
+                     ("Annual revenue at risk", f"${at_risk:,.0f}", "monthly charge × 12 × probability", "bad")])
             st.write("")
             bc1, bc2 = st.columns(2)
             counts = out["Risk_Level"].value_counts().reindex(["HIGH", "MEDIUM", "LOW"]).fillna(0).reset_index()
@@ -780,7 +690,7 @@ with tab_batch:
             with bc2:
                 show_chart(px.histogram(out, x="Churn_Probability_%", nbins=25,
                                         title="Distribution of churn probability"), height=320)
-            st.markdown("**Highest-risk customers**")
+            section("Highest-risk customers")
             st.dataframe(out.head(50), hide_index=True)
             st.download_button("⬇ Download all results (CSV)", out.to_csv(index=False),
                                "churn_predictions.csv", "text/csv", type="primary")
@@ -789,9 +699,9 @@ with tab_batch:
 
 # ===================================================== 7. WHAT-IF SIMULATOR
 with tab_whatif:
-    st.subheader("What-if retention simulator")
-    st.write("Uses the customer entered in the **Predict & Explain** tab. Choose retention actions and see how the "
-             "model's churn probability and expected annual revenue change.")
+    section("What-if retention simulator",
+            "Uses the customer entered in the Predict & Explain tab. Choose retention actions and see how the "
+            "model's churn probability and expected annual revenue change.")
     try:
         base = dict(row)
         p0 = float(model.predict_proba(pd.DataFrame([base]))[0][1])
@@ -830,13 +740,16 @@ with tab_whatif:
         plan_row = scenario([actions[n] for n in chosen]) if chosen else None
         p_plan = float(model.predict_proba(pd.DataFrame([plan_row]))[0][1]) if chosen else None
 
-        k = [("Current churn probability", f"{p0:.1%}", risk_level(p0) + " risk"),
-             ("Expected annual revenue", f"${base_rev:,.0f}", "(1 − probability) × monthly × 12")]
+        k_ = [("Current churn probability", f"{p0:.1%}", risk_level(p0) + " risk",
+               "bad" if risk_level(p0) == "HIGH" else "warn" if risk_level(p0) == "MEDIUM" else "good"),
+              ("Expected annual revenue", f"${base_rev:,.0f}", "(1 − probability) × monthly × 12")]
         if chosen:
-            k.append(("Plan churn probability", f"{p_plan:.1%}", f"{(p_plan - p0) * 100:+.1f} percentage points"))
-            k.append(("Plan expected revenue", f"${revenue(p_plan, plan_row):,.0f}",
-                      f"{revenue(p_plan, plan_row) - base_rev:+,.0f} vs now"))
-        kpi_row(k)
+            k_.append(("Plan churn probability", f"{p_plan:.1%}", f"{(p_plan - p0) * 100:+.1f} percentage points",
+                       "good" if p_plan < p0 else "bad"))
+            k_.append(("Plan expected revenue", f"${revenue(p_plan, plan_row):,.0f}",
+                       f"{revenue(p_plan, plan_row) - base_rev:+,.0f} vs now",
+                       "good" if revenue(p_plan, plan_row) >= base_rev else "bad"))
+        kpi_row(k_)
         st.write("")
 
         if names:
@@ -848,13 +761,13 @@ with tab_whatif:
             }).sort_values("Change (pp)").reset_index(drop=True)
             labels = ["Current"] + list(table["Action"]) + (["Your plan"] if chosen else [])
             vals = [p0 * 100] + list(table["New churn probability %"]) + ([p_plan * 100] if chosen else [])
-            colors = ["#667085"] + ["#0f766e"] * len(table) + (["#2b9348"] if chosen else [])
+            colors = ["#8a9a99"] + [TEAL] * len(table) + ([GREEN] if chosen else [])
             fig = go.Figure(go.Bar(x=vals, y=labels, orientation="h", marker_color=colors,
                                    text=[f"{v:.1f}%" for v in vals], textposition="outside"))
             fig.update_layout(title="Churn probability by scenario", xaxis_title="Churn probability (%)",
                               yaxis=dict(autorange="reversed"))
             show_chart(fig, height=120 + 45 * len(labels))
-            st.markdown("**Each action on its own**")
+            section("Each action on its own")
             st.dataframe(table, hide_index=True)
         else:
             st.info("This customer already has every available retention option applied.")
@@ -870,9 +783,9 @@ with tab_plan:
         st.info(NEEDS_DATA)
     else:
         try:
-            st.subheader("Retention campaign planner")
-            st.write("Decide **how many** at-risk customers to target. Customers are ranked by expected annual "
-                     "revenue at risk (churn probability × monthly charge × 12).")
+            section("Retention campaign planner",
+                    "Decide how many at-risk customers to target. Customers are ranked by expected annual "
+                    "revenue at risk (churn probability × monthly charge × 12).")
             pa, pb, pc = st.columns(3)
             cost = pa.number_input("Cost per retention offer ($)", 1.0, 500.0, 40.0, step=5.0)
             success = pb.slider("Offer success rate (%)", 5, 80, 30) / 100
@@ -893,24 +806,25 @@ with tab_plan:
             n_budget = int(min(len(plan), budget // cost))
             n_sel = max(n_budget, 1)
 
-            kpi_row([("Customers you can target", f"{n_budget:,}", f"budget ÷ cost per offer"),
-                     ("Expected revenue saved", f"${saved[n_sel - 1]:,.0f}", f"{success:.0%} offer success"),
-                     ("Campaign cost", f"${n_sel * cost:,.0f}", ""),
-                     ("Net benefit", f"${net[n_sel - 1]:,.0f}", f"ROI {net[n_sel - 1] / (n_sel * cost):.1f}×"),
+            kpi_row([("Customers you can target", f"{n_budget:,}", "budget ÷ cost per offer"),
+                     ("Expected revenue saved", f"${saved[n_sel - 1]:,.0f}", f"{success:.0%} offer success", "good"),
+                     ("Campaign cost", f"${n_sel * cost:,.0f}", "offers × cost", "warn"),
+                     ("Net benefit", f"${net[n_sel - 1]:,.0f}", f"ROI {net[n_sel - 1] / (n_sel * cost):.1f}×",
+                      "good" if net[n_sel - 1] > 0 else "bad"),
                      ("Best number to target", f"{n_opt:,}", f"max net benefit ${net.max():,.0f}")])
             st.write("")
             fig = go.Figure()
             fig.add_trace(go.Scatter(x=n_all, y=net, mode="lines", name="Net benefit",
-                                     line=dict(color="#0f766e", width=3)))
-            fig.add_vline(x=n_budget, line_dash="dash", line_color="#f08c00",
+                                     line=dict(color=TEAL, width=3)))
+            fig.add_vline(x=n_budget, line_dash="dash", line_color=AMBER,
                           annotation_text="your budget", annotation_position="top left")
-            fig.add_vline(x=n_opt, line_dash="dot", line_color="#2b9348",
+            fig.add_vline(x=n_opt, line_dash="dot", line_color=GREEN,
                           annotation_text="optimum", annotation_position="top right")
             fig.update_layout(title="Net benefit vs number of customers targeted",
                               xaxis_title="Customers targeted (highest revenue-at-risk first)",
                               yaxis_title="Net benefit ($)")
             show_chart(fig, height=380)
-            st.markdown(f"**Top {min(n_sel, 100)} customers to contact first**")
+            section(f"Top {min(n_sel, 100)} customers to contact first")
             show_df = plan.head(min(n_sel, 100)).copy()
             show_df["Revenue_at_risk"] = show_df["Revenue_at_risk"].round(0)
             st.dataframe(show_df, hide_index=True)
@@ -930,16 +844,16 @@ with tab_perf:
     else:
         try:
             y_test, prob = score_test(model, DP)
-            st.caption("Your saved model is scored on the same 20% hold-out split used in the notebook "
-                       "(stratified, random_state = 42).")
+            section("Model performance", "Your saved model scored on the same 20% hold-out split used in the "
+                                          "notebook (stratified, random_state = 42).")
             thr = st.slider("Decision threshold (lower = catch more churners, more false alarms)",
                             0.05, 0.95, 0.50, 0.05)
             pred = (prob >= thr).astype(int)
             kpi_row([("ROC-AUC", f"{roc_auc_score(y_test, prob):.3f}", "threshold independent"),
-                     ("Accuracy", f"{accuracy_score(y_test, pred):.3f}", ""),
-                     ("Precision (churn)", f"{precision_score(y_test, pred, zero_division=0):.3f}", ""),
+                     ("Accuracy", f"{accuracy_score(y_test, pred):.3f}", "all customers"),
+                     ("Precision (churn)", f"{precision_score(y_test, pred, zero_division=0):.3f}", "flagged who really leave"),
                      ("Recall (churn)", f"{recall_score(y_test, pred):.3f}", "churners caught"),
-                     ("F1 (churn)", f"{f1_score(y_test, pred):.3f}", "")])
+                     ("F1 (churn)", f"{f1_score(y_test, pred):.3f}", "precision and recall balance")])
             st.write("")
             p1, p2 = st.columns(2)
             with p1:
@@ -950,7 +864,7 @@ with tab_perf:
             with p2:
                 fpr, tpr, _ = roc_curve(y_test, prob)
                 fig = go.Figure()
-                fig.add_trace(go.Scatter(x=fpr, y=tpr, mode="lines", name="Model", line=dict(color="#0f766e", width=3)))
+                fig.add_trace(go.Scatter(x=fpr, y=tpr, mode="lines", name="Model", line=dict(color=TEAL, width=3)))
                 fig.add_trace(go.Scatter(x=[0, 1], y=[0, 1], mode="lines", name="Random",
                                          line=dict(dash="dash", color="#98a2b3")))
                 fig.update_layout(title="ROC curve", xaxis_title="False positive rate", yaxis_title="True positive rate")
@@ -958,7 +872,7 @@ with tab_perf:
             p3, p4 = st.columns(2)
             with p3:
                 pr, rc, _ = precision_recall_curve(y_test, prob)
-                fig = go.Figure(go.Scatter(x=rc, y=pr, mode="lines", line=dict(color="#d62728", width=3)))
+                fig = go.Figure(go.Scatter(x=rc, y=pr, mode="lines", line=dict(color=RED, width=3)))
                 fig.update_layout(title="Precision-Recall curve", xaxis_title="Recall", yaxis_title="Precision")
                 show_chart(fig, height=340)
             with p4:
@@ -984,7 +898,7 @@ with tab_perf:
                 fig.add_trace(go.Scatter(x=ths, y=pr_l, name="Precision"))
                 fig.add_trace(go.Scatter(x=ths, y=rc_l, name="Recall"))
                 fig.add_trace(go.Scatter(x=ths, y=f1_l, name="F1", line=dict(width=3)))
-                fig.add_vline(x=thr, line_dash="dash", line_color="#667085")
+                fig.add_vline(x=thr, line_dash="dash", line_color=MUTED)
                 fig.update_layout(title=f"Threshold sweep (best F1 at {ths[int(np.argmax(f1_l))]:.2f})",
                                   xaxis_title="Decision threshold", yaxis_title="Score")
                 show_chart(fig, height=340)
@@ -993,7 +907,7 @@ with tab_perf:
                 cum = np.cumsum(y_test[order]) / max(y_test.sum(), 1) * 100
                 pct = np.arange(1, len(order) + 1) / len(order) * 100
                 fig = go.Figure()
-                fig.add_trace(go.Scatter(x=pct, y=cum, name="Model", line=dict(color="#0f766e", width=3)))
+                fig.add_trace(go.Scatter(x=pct, y=cum, name="Model", line=dict(color=TEAL, width=3)))
                 fig.add_trace(go.Scatter(x=[0, 100], y=[0, 100], name="Random",
                                          line=dict(dash="dash", color="#98a2b3")))
                 fig.update_layout(title="Cumulative gain: churners caught by contacting the top X%",
@@ -1001,12 +915,11 @@ with tab_perf:
                                   yaxis_title="% of all churners caught")
                 show_chart(fig, height=340)
                 top20 = cum[int(len(order) * 0.2) - 1]
-                st.caption(f"Contacting the top 20% riskiest customers catches about {top20:.0f}% of all churners.")
+                callout(f"Contacting the top 20% riskiest customers catches about <b>{top20:.0f}%</b> of all churners.")
 
-            st.divider()
-            st.subheader("Compare model types")
-            st.caption("Trains Logistic Regression, Random Forest and XGBoost (with SMOTE) on the training "
-                       "split and scores them on the same hold-out set.")
+            section("Compare model types",
+                    "Trains Logistic Regression, Random Forest and XGBoost (with SMOTE) on the training split "
+                    "and scores them on the same hold-out set.")
             if st.button("Train & compare 3 models"):
                 st.session_state["compare"] = compare_models(DP)
             if "compare" in st.session_state:
@@ -1021,7 +934,7 @@ with tab_perf:
 
 # ============================================================== 10. ABOUT
 with tab_about:
-    st.subheader("About this project")
+    section("About this project")
     a1, a2 = st.columns(2)
     with a1:
         st.markdown(
@@ -1038,12 +951,12 @@ with tab_about:
     with a2:
         st.markdown(
             '<div class="panel"><h4 style="margin-top:0">🛠️ Methodology</h4><ol>'
-            "<li><b>Data cleaning</b> - convert TotalCharges to numeric, handle blanks, encode the target</li>"
-            "<li><b>Preprocessing</b> - StandardScaler for numeric, One-Hot Encoding for categorical features</li>"
-            "<li><b>Class imbalance</b> - SMOTE on the training split only (no leakage)</li>"
-            "<li><b>Modelling</b> - Logistic Regression, Random Forest, XGBoost compared; best model saved with joblib</li>"
-            "<li><b>Evaluation</b> - stratified 80/20 hold-out, ROC-AUC, precision, recall, F1, PR curve</li>"
-            "<li><b>Deployment</b> - this Streamlit dashboard</li></ol></div>",
+            "<li><b>Data cleaning</b>: convert TotalCharges to numeric, handle blanks, encode the target</li>"
+            "<li><b>Preprocessing</b>: StandardScaler for numeric, One-Hot Encoding for categorical features</li>"
+            "<li><b>Class imbalance</b>: SMOTE on the training split only (no leakage)</li>"
+            "<li><b>Modelling</b>: Logistic Regression, Random Forest, XGBoost compared; best model saved with joblib</li>"
+            "<li><b>Evaluation</b>: stratified 80/20 hold-out, ROC-AUC, precision, recall, F1, PR curve</li>"
+            "<li><b>Deployment</b>: this Streamlit dashboard</li></ol></div>",
             unsafe_allow_html=True)
     st.write("")
     a3, a4 = st.columns(2)
