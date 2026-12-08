@@ -1,0 +1,51 @@
+# Customer Churn Prediction & Attrition Analysis
+
+An end-to-end data science project that predicts which telecom customers are likely to leave,
+explains why they leave, and supports retention decisions through an interactive dashboard.
+
+## Business problem
+Acquiring a new customer costs far more than retaining an existing one. This project identifies
+at-risk customers early, finds the main drivers of attrition, and estimates the value of retention actions.
+
+## Dataset
+IBM Telco Customer Churn (7,043 customers, 20 features, ~26.5% churn).
+
+## Approach
+1. **Cleaning** - TotalCharges converted to numeric, blanks (new customers) filled with 0, target encoded.
+2. **Preprocessing** - StandardScaler (numeric) and One-Hot Encoding (categorical) inside one pipeline.
+3. **Class imbalance** - SMOTE applied to the training split only (no data leakage).
+4. **Modelling** - Logistic Regression, Random Forest and XGBoost compared; best model saved with joblib.
+5. **Evaluation** - stratified 80/20 hold-out; ROC-AUC, precision, recall, F1, PR curve, threshold analysis.
+6. **Deployment** - Streamlit dashboard with login.
+
+## Dashboard
+Overview - Dataset Explorer - Attrition Analysis - Segments & Survival - Predict & Explain -
+Batch Prediction - What-if Simulator - Retention Planner - Model Performance - About
+
+## Project structure
+```
+app.py                  Streamlit dashboard
+auth.py                 login gate (hashed passwords)
+churn_model.joblib      trained pipeline
+WA_Fn-UseC_-Telco-Customer-Churn.csv
+requirements.txt
+.streamlit/
+    config.toml         theme
+    secrets.toml        users (not in git)
+```
+
+## Run locally
+```bash
+python -m pip install -r requirements.txt
+python auth.py                      # create a password hash
+# copy secrets.toml.example -> .streamlit/secrets.toml and paste the hash
+python -m streamlit run app.py
+```
+
+## Deploy (Streamlit Community Cloud)
+Push the repo (without `secrets.toml`), then paste the contents of your secrets file into
+**App settings -> Secrets**.
+
+## Limitations & future work
+Single public dataset; what-if results are model estimates, not causal effects; no per-customer
+time series. Future: SHAP, hyper-parameter tuning, A/B-tested offers, scheduled retraining, CRM integration.
